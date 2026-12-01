@@ -157,9 +157,9 @@ with sl.expander("Missing Values Before Cleaning"):
     sl.write(missing_values.to_frame())
 
 with sl.expander("AI Advice"):
-    ask_ai(f"Here are the missing counts by column:\n{missing_values.to_string()}\nI plan to keep rows missing artist, album, or track names because my analysis uses track IDs, genres and musical measurements. Is this a good choice? Which missing fields would change your advice?")
+    ask_ai(f"Here are the missing counts by column:\n{missing_values.to_string()}\nWill this negatively effect my analysis?")
 
-sl.write("There is only one tuple in the entire dataset that is missing values, and it is missing only categorical variables.")
+sl.write("There is only one tuple in the entire dataset that is missing values, and it is missing only categorical variables. This will have very little effect on my data analysis. However, I will remove it anyways.")
 
 sl.header("Data Cleaning and Processing")
 
