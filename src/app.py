@@ -54,11 +54,16 @@ sl.markdown("This report examines how track energy is correlated to popularity a
 sl.header("Data Acquisition")
 sl.markdown("The [Spotify Tracks Dataset on Kaggle](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset) was collected using the Spotify API. It was created by Maharshi Pandya and released under the ODC Open Database License (ODbL).")
 
+sl.write("I intend to answer the following research question:")
+
+sl.write("Is there a statistically significant correlation between energy and popularity in Spotify tracks, and how does the strength and direction of this correlation across genres?")
+
+data = load_data()
+
 with sl.expander("AI Advice"):
     ask_ai("I plan to use the Kaggle Spotify Tracks Dataset (https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset) to study how track energy is correlated to popularity across genres. What dataset properties and limitations should I check before using it for this question?")
     ask_ai("My dataframe will be loaded into variable data. Generate me code to explore the columns, rows, counts, etc. I want this in a streamlit expander.")
 
-data = load_data()
 with sl.expander("Dataset Info"):
     sl.write("### Dataset Shape")
     sl.write(f"Rows: {data.shape[0]}, Columns: {data.shape[1]}")
