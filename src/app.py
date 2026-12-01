@@ -573,7 +573,7 @@ with sl.expander("AI Advice"):
     ask_ai("With a linear regression model, do I have to worry about outliers?")
     ask_ai("Generate code to remove outliers for me.")
 
-sl.write("Now, I will make a linear regression model. This should be simpler than the previous random forest model. However, there is a problem I have to deal with first. The outliers will have a negative effect on my model's results. I need to remove them.")
+sl.write("Now, I will make a linear regression model. This should be simpler than the previous random forest model. However, there is a problem I have to deal with first. Previously, when I was performing my data analysis on the correlation between energy and popularity, I left the outliers because they were valid values. I used the Spearman correlation equation so that the outliers did not effect my results. However, now that I am creating a linear regression model, I need to remove the outliers in order to prevent them from ruining my model.")
 
 feature_cols = [
     "energy", "danceability", "acousticness",
