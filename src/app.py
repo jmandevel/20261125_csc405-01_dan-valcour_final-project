@@ -367,6 +367,11 @@ for cluster in range(1, cluster_count + 1):
         ax.set_ylabel('Popularity')
         sl.pyplot(fig)
 
+with sl.expander("AI Advice"):
+    ask_ai("The charts appear to be uniformly distributed. What does this mean for correlations between energy and popularity?")
+
+sl.write("The charts appears to be uniformly distributed. This suggests that our analysis will not find a correlation between energy and popularity.")
+
 sl.header("Correlation by Genre")
 
 with sl.expander("AI Advice"):
