@@ -201,45 +201,74 @@ sl.write(f"The dataset contains {len(genres):,} genres.")
 with sl.expander("List of Genres"):
     sl.dataframe(pd.DataFrame({"Genre": genres}), height=300, hide_index=True)
 
-sl.write("It will be difficult to analyze this many genres. Instead of performing our analysis per genre, let's do it on groups of genres in clusters based on similarity")
+sl.write("After removing duplicates, it appears that I lost one genre. This means that one genre was entirely composed of duplicate songs.")
+
+sl.write("It will be difficult to perform our analysis on 113 genres. Instead of performing our analysis per genre, let's do it on groups of genres in clusters based on similarity")
 
 with sl.expander("AI Advice"):
-    ask_ai(f"Here is a list of genres in my dataset: [{", ".join(genres)}]. I want to perform analysis on them, but there are too many. I want to group them into clusters that are similar, so later I can determine if population and energy are correlated. There are other features too, including acousticness, danceability, instrumentalness, tempo, and valence. How can I group the genres in clusters best for my later analysis without ruining the usefulness of the analysis?")
+    ask_ai(f"Here is a list of genres in my dataset: [{", ".join(genres)}]. I want to perform analysis on them, but there are too many. I want to group them into clusters that are similar, so later I can determine if population and energy are correlated. You saw the features earlier. How can I group the genres in clusters best for my later analysis without ruining the usefulness of the analysis?")
     ask_ai("I will use K-Means. What features should I use?")
     ask_ai("Why use energy if I am measuring the correlation of it later? Isn't that bad?")
+    ask_ai("How many clusters should I create?")
 
 clustering_features = ["acousticness", "danceability", "instrumentalness", "tempo", "valence"]
-cluster_count = len(clustering_features)
 feature_names = ", ".join(clustering_features[:-1])
 feature_names += f", and {clustering_features[-1]}"
 
-sl.write(f"Let's create {cluster_count} clusters. We can decide on which genres should be in which cluster by using K-Means. We can optimize the centroids of the K-Means around the features {feature_names}. Energy and popularity are not used in this analysis because they will be compared later.")
-
-genre_averages = data.groupby("track_genre")[clustering_features].mean()
+sl.write(f"Let's create clusters using K-Means. Use Elbow method to determine amount of clusters. We can decide on which genres should be in which cluster by using K-Means. We can optimize the centroids of the K-Means around the features {feature_names}. Energy and popularity are not used in this analysis because they will be compared later.")
 
 with sl.expander("AI Advice"):
-    ask_ai(f"I have average for all genres around the clustering features {feature_names} in the Pandas DataFrame genre_averages. Now, I want to do K-Means using sci-kit. Generate me code to do this.")
+    ask_ai(f"Add \"Cluster\" as a new column to the data dataframe with our result. Now, I want to do K-Means using sci-kit. Generate me code to do this. Use Elbow method to determine cluster count.")
 
+# 1. Aggregate mean audio features per genre
+genre_features = data.groupby('track_genre')[clustering_features].mean()
+
+# 2. Scale features
 scaler = StandardScaler()
-scaled_averages = scaler.fit_transform(genre_averages)
+genre_features_scaled = scaler.fit_transform(genre_features)
 
-kmeans = KMeans(n_clusters=cluster_count, random_state=42, n_init=10)
-genre_averages["Cluster"] = kmeans.fit_predict(scaled_averages) + 1
-data["Cluster"] = data["track_genre"].map(genre_averages["Cluster"])
+# 3. Elbow method to find optimal k
+inertia = []
+K_range = range(1, 20)
+for k in K_range:
+    kmeans = KMeans(n_clusters=k, random_state=99)
+    kmeans.fit(genre_features_scaled)
+    inertia.append(kmeans.inertia_)
 
-cluster_summary = genre_averages.groupby("Cluster")[clustering_features].mean()
-cluster_summary["Genres"] = genre_averages.groupby("Cluster").size()
+with sl.expander("Elbow Method"):
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.plot(K_range, inertia, 'bo-')
+    ax.set_xticks(list(K_range))
+    ax.set_xlabel('Number of clusters (k)')
+    ax.set_ylabel('Inertia')
+    ax.set_title('Elbow Method For Optimal k')
+    ax.grid(True)
+    sl.pyplot(fig)
+    plt.close(fig)
 
-sl.write("I generated the clusters using using the K-Means algorithm.")
+sl.write("Looking at the chart, the line starts flattening when K=5. This means we should have 5 clusters.")
 
-sl.write("Now that the clusters are created, I want to name them based on what genres they contain. I can ask the AI assistant to do this for me automatically.")
+# --- After inspecting the plot, choose your k ---
+# For example, let's say you choose k=10
+cluster_count = 5
+
+# 4. Fit KMeans with optimal_k
+kmeans_final = KMeans(n_clusters=cluster_count, random_state=99)
+genre_features['Cluster'] = kmeans_final.fit_predict(genre_features_scaled) + 1
+
+# 5. Map cluster labels back to the original data dataframe
+# Create a dictionary: genre -> cluster
+genre_to_cluster = genre_features['Cluster'].to_dict()
+
+# Add 'Cluster' column to data by mapping track_genre
+data['Cluster'] = data['track_genre'].map(genre_to_cluster)
 
 cluster_names = []
 with sl.expander("AI: Name the Clusters"):
     cluster_genre_name_lists = []
     for cluster in range(1, cluster_count + 1):
-        cluster_genres = genre_averages[genre_averages["Cluster"] == cluster]
-        cluster_genre_name_lists.append(f"[{", ".join(cluster_genres.index)}]")
+        cluster_genres = data.loc[data["Cluster"] == cluster, "track_genre"].drop_duplicates()
+        cluster_genre_name_lists.append(f"[{', '.join(cluster_genres)}]")
     cluster_genre_names = f"[{", ".join(cluster_genre_name_lists)}]"
     clusters = ask_ai(f"I want to name the kmeans cluster result. return in comma seperated list of strings with nothing else, with nothing else in your response. These are the genres per cluster: {cluster_genre_names}. Make sure each cluster has a unique name.")
     cluster_names = clusters.split(",")
@@ -258,11 +287,12 @@ with sl.expander("AI Advice"):
     ask_ai(f"Generate me code to output a 3d scatterplot to how clusters are related to features acousticness, danceability, and insturmentalness.")
     
 with sl.expander("K-Means Result"):
+    cluster_summary = genre_features.groupby("Cluster")[clustering_features].mean()
     sl.write(cluster_summary.round(2))
     fig = Figure(figsize=(10, 8))
     ax = fig.add_subplot(111, projection="3d")
     for cluster in range(1, cluster_count + 1):
-        cluster_genres = genre_averages[genre_averages["Cluster"] == cluster]
+        cluster_genres = genre_features[genre_features["Cluster"] == cluster]
         ax.scatter(
             cluster_genres[clustering_features[0]],
             cluster_genres[clustering_features[1]],
@@ -280,7 +310,7 @@ with sl.expander("K-Means Result"):
     sl.pyplot(fig)
 
 for cluster in range(1, cluster_count + 1):
-    cluster_genres = genre_averages[genre_averages["Cluster"] == cluster]
+    cluster_genres = genre_features[genre_features["Cluster"] == cluster]
     with sl.expander(f"Cluster {cluster}: {cluster_names[cluster - 1]} ({len(cluster_genres)} genres)"):
         cluster_table = cluster_genres[clustering_features].round(2)
         sl.dataframe(cluster_table)
