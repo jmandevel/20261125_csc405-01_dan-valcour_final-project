@@ -611,15 +611,6 @@ sl.write(
 
 sl.write("Now that the outliers are removed, I can train the linear regression model.")
 
-feature_cols = ['energy', 'danceability', 'acousticness', 'instrumentalness', 'tempo', 'valence', 'loudness']
-X = dropped_data[feature_cols]
-y = dropped_data['popularity']
-
-# Split data
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
-
 # Train linear regression model
 model = LinearRegression()
 model.fit(X_train, y_train)
