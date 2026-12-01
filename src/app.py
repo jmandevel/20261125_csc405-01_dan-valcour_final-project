@@ -454,7 +454,6 @@ sl.write("I can perform a Fisher's z-test for comparing independent Spearman cor
 sl.write("My Null Hypothesis is the Spearman correlation between energy and popularity is the same in both clusters.")
 sl.write("My Alterntive Hypothesis is the Spearman correlation between energy and popularity is different between the two clusters.")
 
-
 def show_fisher_z_results(title, correlations, sizes, names):
     results = [[(None, None) for name in names] for name in names]
     rows = []
