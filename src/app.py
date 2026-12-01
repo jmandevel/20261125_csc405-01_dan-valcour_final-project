@@ -193,6 +193,7 @@ with sl.expander("AI Advice"):
 sl.write("As a result of my cleaning, I have lost one genre. This is probably because this genre had only duplicated tracks. The temp min is now 30.2 BPM, which is far more reasonable than 0.")
 
 sl.subheader("Clustering Data")
+
 sl.write("There are a a lot of genres in the datset. Let's look at all of them.")
 
 genres = sorted(data["track_genre"].unique())
