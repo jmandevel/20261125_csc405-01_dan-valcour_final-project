@@ -15,7 +15,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report, roc_auc_score
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
-
+import math
 
 load_dotenv()
 
@@ -561,8 +561,18 @@ with sl.expander("Random Forest Classification Report"):
     }))
     sl.write(f"ROC AUC: {roc_auc_score(y_test, y_proba):.3f}")
 
+sl.write("I will use the AI to help me understand the classification report.")
+
 with sl.expander("AI Advice"):
     ask_ai(f"How good are these results?\n\n{classification_report(y_test, y_pred)}\n\nROC AUC: {roc_auc_score(y_test, y_proba)}")
+
+sl.write("The first two rows of the above table explain the \"classes\" of predictions from our model. Class 0 contains songs that are not popular, while class one contains popular songs. Notice that class 1 contains only 625 songs, while class 0 contains 17,292 songs. This imbalance will negatively effect predictions of this model.")
+
+sl.write("The accuracy row reflects on the model's ability to correctly classify the majority class. While the accuracy is a high value of 96%, it is not accurate here because class 0 contains 96\% of tracks. The accuracy is highly effected by the difference in class sizes.")
+
+sl.write("The macro average is the metrics when treating both classes equally, and the weighted averges are the metrics when weighted by count. The macro averges show poor performance because the minority class drags down the average.")
+
+sl.write("The ROC AUC of about 0.68 indicates that the model has some ability to discriminate popular vs. not popular tracks better than random (0.5), but performance is modest.")
 
 sl.write("The model is good at recognizing popular tracks, but not as good at recognizing tracks that are not popular. Also, it has a hard time recognizing songs that are extremely popular. This problem stems from the fact that there is a significant imbalance in the dataset. It contains a lot of tracks with low popularity, and only a few tracks with high popularity.")
 
@@ -638,6 +648,8 @@ with sl.expander("Linear Regression Model Performance"):
     sl.write("Sample predictions vs actual popularity:")
     sl.dataframe(sample_df.style.format({'Actual Popularity': '{:.1f}', 'Predicted Popularity': '{:.1f}'}))
 
+sl.write("I will use the AI to help me understand the model performance.")
+
 with sl.expander("AI Advice"):
     metrics = metrics_df.to_string(
         index=False,
@@ -652,5 +664,11 @@ with sl.expander("AI Advice"):
         f"Performance Metrics:\n{metrics}\n\n"
         f"Actual vs. Predicted Popularity:\n{samples}"
     )
+
+sl.write(f"The Mean Squared Error (MSE) is about 495.6. This value measures the average squraed difference between actual and predicted popularity. Since the popularity ranges from 0 to 100, a value of 495.6 is large. The square root of this value is {math.sqrt(495.6)}, which means the predictions of this model are off by this many popularity points on average")
+
+sl.write(f"The Mean Absolute Error (MAE) is about 17.8. This is a measure of the average absolute difference between actual and predicted popularity. For a range of 0 to 100, this value is quite high, indicating that the model predictions are far from the true values.")
+
+sl.write(f"The R-squared value is the proportion of variance in popularity explained by the model. A negative value means that this model performs worse than simply predicting the mean popularity for all tracks. This suggests that the linear regression model is not capturing meaningful patterns in the data.")
 
 sl.write("The linear regression model has poor performance. The model predictions lack variability and do not reflect actual popularity differences well. It cannot capture the relationship between features and popularity because it is underfitting. This appears to be because the features in this model do not have strong linear predictive power.")
