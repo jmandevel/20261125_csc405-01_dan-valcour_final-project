@@ -161,17 +161,36 @@ with sl.expander("AI Advice"):
 
 sl.write("There is only one tuple in the entire dataset that is missing values, and it is missing only categorical variables.")
 
-sl.subheader("Removing Duplicate Tracks")
+sl.header("Data Cleaning and Processing")
 
-sl.write("There is another possible issue: There could be duplicate songs with the same track_id. If the same song is in the dataset twice, it could weight the results of our analysis.")
+sl.header("Data Cleaning")
 
-track_count_before_dedup = len(data)
-data = data.drop_duplicates(subset=["track_id"])
-track_count_after_dedup = len(data)
-duplicates_removed = track_count_after_dedup - track_count_before_dedup
-percent_duplicates_removed = (duplicates_removed / track_count_before_dedup) * 100
+with sl.expander("AI Advice"):
+    ask_ai("Generate for me code that performs data cleaning. Remove the fields with missing values. Remove tempo values that are 0, but don't worry about duration. Remove duplicates.")
 
-sl.write(f"Originally, there were {track_count_before_dedup} tracks including duplicates. After dropping duplicates, there are now {track_count_after_dedup}. A total of {duplicates_removed} duplicates were removed, or {percent_duplicates_removed}% of all tracks.")
+unclean_count = data.shape[0]
+
+# Step 1: Remove rows with any missing values
+data = data.dropna()
+
+# Step 2: Remove rows where tempo == 0
+data = data[data['tempo'] != 0]
+
+# Step 3: Remove duplicate tracks based on track_id, keep first occurrence
+data = data.drop_duplicates(subset=['track_id'], keep='first')
+
+clean_count = data.shape[0]
+
+removed_count = unclean_count - clean_count
+
+sl.write(f"I removed all rows with missing values. Also, I removed all rows where tempo was 0. Finally, I removed all duplicate rows. In total, I removed {removed_count} rows, and my dataset now has {clean_count} rows left.")
+
+with sl.expander("AI Advice"):
+    missing_counts = data.isnull().sum()
+    unique_counts = data.nunique()
+    ask_ai(f"What do you think about these results after cleaning?\nRows: {data.shape[0]}, Columns: {data.shape[1]}\nDataframe: {pd.DataFrame(data.dtypes, columns=['Data Type'])}\nMissing Counts: {missing_counts[missing_counts > 0]}\nSample Data: {data.head()}\nNumerical Columns:{data.describe()}\nUnique Counts: {unique_counts}\nRemoved Count: {removed_count}")
+
+sl.write("As a result of my cleaning, I have lost one genre. This is probably because this genre had only duplicated tracks. The temp min is now 30.2 BPM, which is far more reasonable than 0.")
 
 sl.subheader("Clustering Data")
 sl.write("There are a a lot of genres in the datset. Let's look at all of them.")
