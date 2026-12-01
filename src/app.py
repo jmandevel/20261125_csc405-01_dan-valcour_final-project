@@ -203,10 +203,15 @@ sl.write("It looks good! The tracks are organized into clusters of genres with c
 
 sl.write(f"The scatterplot is not quite clear because I could only draw the data with 3 dimensions, but there were {cluster_count} clusters in total.")
 
-sl.write("Now, we can analyze attributes of the clusters we created in more detail.")
+sl.write("Now, we can analyze attributes of the clusters we created in more detail. I need to think about how to determine outliers.")
 
 with sl.expander("AI Advice"):
-    ask_ai("I want to analyze the clusters with a chart of 5 number summary including standard deviation and variance. I also want box and whisker plots for the features we will analyze. I want one set for population across all 5 clusters and another set for energy.")
+    ask_ai("I want to analyze the popularity and variance in box and whisker plots. How should I determine what are outliers?")
+
+sl.write("I will determine outliers using the IQR method. I will create box and whisker plots for all clusters for both eneregy and popularity. Outliers will be outside the whiskers.")
+
+with sl.expander("AI Advice"):
+    ask_ai("I want to analyze the clusters with a chart of 5 number summary including standard deviation and variance. I also want box and whisker plots for the features we will analyze. I want one set for popularity across all 5 clusters and another set for energy. I want outliers to be determined with IQR.")
 
 for column in ["energy", "popularity"]:
     with sl.expander(f"{column.capitalize()} by Cluster"):
