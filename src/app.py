@@ -63,6 +63,9 @@ data = load_data()
 with sl.expander("AI Advice"):
     ask_ai("I plan to use the Kaggle Spotify Tracks Dataset (https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset) to study how track energy is correlated to popularity across genres. What dataset properties and limitations should I check before using it for this question?")
     ask_ai("My dataframe will be loaded into variable data. Generate me code to explore the columns, rows, counts, etc. I want this in a streamlit expander.")
+    missing_counts = data.isnull().sum()
+    unique_counts = data.nunique()
+    ask_ai(f"What do you think about these results?\nRows: {data.shape[0]}, Columns: {data.shape[1]}\nDataframe: {pd.DataFrame(data.dtypes, columns=['Data Type'])}\nMissing Counts: {missing_counts[missing_counts > 0]}\nSample Data: {data.head()}\nNumerical Columns:{data.describe()}\nUnique Counts: {unique_counts}")
 
 with sl.expander("Dataset Info"):
     sl.write("### Dataset Shape")
@@ -72,7 +75,6 @@ with sl.expander("Dataset Info"):
     sl.dataframe(pd.DataFrame(data.dtypes, columns=['Data Type']))
 
     sl.write("### Missing Values Count per Column")
-    missing_counts = data.isnull().sum()
     sl.dataframe(missing_counts[missing_counts > 0])
 
     sl.write("### Sample Data")
@@ -82,14 +84,73 @@ with sl.expander("Dataset Info"):
     sl.dataframe(data.describe())
 
     sl.write("### Unique Value Counts per Column")
-    unique_counts = data.nunique()
     sl.dataframe(unique_counts)
 
-sl.header("Data Cleaning and Processing")
+sl.write("There are 114,000 rows and 20 columns. This is a huge dataset, which is good for this project.")
 
-sl.subheader("Missing Values")
+sl.write("The mean popularity is 33, median is 36, and the range is 0 to 100. Since the mean and the median are about the same, this means that the distribution of popularity is symmetric. This is good for correlation analysis, and is a good sign for what we are going to do.")
 
-sl.write("We should start this project by cleaning the dataset. First, we should look for missing values.")
+sl.write("The mean length of songs is 3.8 music, but there are some extremely long songs in the dataset, the longest one being 87 minutes. While this is extreme, his is probably not an error, since it must be possible for songs to be this long. There is nothing to do here.")
+
+sl.write("The range of tempo goes from 0 to 243 BPM. A tempo of 0 sounds strange, and probably represents an error.")
+
+sl.write("Most songs have valid time signatures of 3, 4, or 5. There are many with 0, which probably signifies there is no time signature information for a song.")
+
+sl.write("I notice that there are 114 unique genres. It appears that this dataset was built with 1,000 songs per genre. I should ask the AI to help me confirm this.")
+
+with sl.expander("AI Advice"):
+    ask_ai("Generate me some code so I can test my theory that there are 1,000 tracks per genre.")
+
+with sl.expander("Tracks per Genre Count"):
+    genre_counts = data['track_genre'].value_counts()
+    sl.write("### Number of tracks per genre (descending order)")
+    sl.dataframe(genre_counts)
+
+    # Genres with fewer than 1000 tracks
+    small_genres = genre_counts[genre_counts < 1000]
+    sl.write(f"### Genres with fewer than 1,000 tracks ({len(small_genres)})")
+    if not small_genres.empty:
+        sl.dataframe(small_genres)
+    else:
+        sl.write("All genres have at least 1,000 tracks.")
+
+sl.write("This confirms my suspicion. There are exactly 1,000 tracks per genre. I also suspect that duplicate tracks exist only when duplicates are in different genres. This would make sense, as songs on spotify can exist in different genres. I will test to see if my theory about duplicate tracks being in different genres is true.")
+
+with sl.expander("AI Advice"):
+    ask_ai("Generate me some code so I can test my theory that duplicate tracks exist only when each duplicate is in different genres.")
+
+with sl.expander("Check Duplicate Tracks and Their Genres"):
+    duplicated_tracks = data[data.duplicated(subset=['track_id'], keep=False)]
+    sl.write(f"Total duplicated track entries: {len(duplicated_tracks)}")
+    sl.write(f"Total unique duplicated track_ids: {duplicated_tracks['track_id'].nunique()}")
+
+    # Step 2: Group by track_id and aggregate genres
+    genre_counts_per_track = duplicated_tracks.groupby('track_id')['track_genre'].nunique()
+    total_duplicates_per_track = duplicated_tracks.groupby('track_id').size()
+
+    # Step 3: Compare unique genre counts to total duplicates per track
+    comparison_df = pd.DataFrame({
+        'total_duplicates': total_duplicates_per_track,
+        'unique_genres': genre_counts_per_track
+    })
+
+    # Tracks where duplicates share the same genre (unique_genres < total_duplicates)
+    duplicates_same_genre = comparison_df[comparison_df['unique_genres'] < comparison_df['total_duplicates']]
+
+    sl.write(f"Number of duplicated tracks where duplicates share the same genre: {len(duplicates_same_genre)}")
+
+    if len(duplicates_same_genre) > 0:
+        sl.write("Examples of duplicated tracks with duplicates in the same genre:")
+        # Show some examples with their genres
+        example_track_ids = duplicates_same_genre.index[:5].tolist()
+        example_rows = duplicated_tracks[duplicated_tracks['track_id'].isin(example_track_ids)][['track_id', 'track_genre', 'track_name', 'artists']]
+        sl.dataframe(example_rows)
+    else:
+        sl.write("All duplicated tracks appear only in different genres.")
+
+sl.write(f"My theory about duplicates being in different genres appears to be incorrect.")
+
+sl.write("Now, I want to ask the AI to help me decide what to do with missing values.")
 
 missing_values = data.isna().sum().rename("Missing values")
 with sl.expander("Missing Values Before Cleaning"):
@@ -98,7 +159,7 @@ with sl.expander("Missing Values Before Cleaning"):
 with sl.expander("AI Advice"):
     ask_ai(f"Here are the missing counts by column:\n{missing_values.to_string()}\nI plan to keep rows missing artist, album, or track names because my analysis uses track IDs, genres and musical measurements. Is this a good choice? Which missing fields would change your advice?")
 
-sl.write("There appear to be missing values for artists, album_name, and track_name attributes. These attributes are not relevant to our data analysis, so we can ignore this.")
+sl.write("There is only one tuple in the entire dataset that is missing values, and it is missing only categorical variables.")
 
 sl.subheader("Removing Duplicate Tracks")
 
