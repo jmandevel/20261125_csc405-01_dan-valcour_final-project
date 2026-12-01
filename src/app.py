@@ -511,8 +511,9 @@ with sl.expander("AI Advice: Interpreting the Correlations"):
             prompt += f"Cluster {cluster_names[i]} vs. cluster {cluster_names[j]}: z = {z_test_result[i][j][0]:.4f}, p = {z_test_result[i][j][1]:.4g}\n"
     prompt += "\nHow should I interpret the direction and strength of the correlations? Explain the difference between testing whether one cluster's correlation is zero and testing whether two clusters' correlations differ."
     ask_ai(prompt)
+    ask_ai("Is there a statistically significant correlation between energy and popularity in Spotify tracks, and how does the strength and direction of this correlation vary across genres?")
 
-sl.write("Interestingly, the correlations between clusters are statistically significant unless accounting for the difference between the \"Ambient & Classical\" and the \"Rock & Metal\" clusters. For some reason, the correlation between energy and popularity is the same for those two clusters in particular.")
+sl.write("The difference in correlations are significant for many of the clusters, but all of the correlations are weak. Practically speaking, I can conclude that energy is not a strong predictor of popularity across genres.")
 
 sl.header("Popularity Predictor Models")
 
