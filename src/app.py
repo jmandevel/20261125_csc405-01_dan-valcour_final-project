@@ -56,7 +56,7 @@ sl.markdown("The [Spotify Tracks Dataset on Kaggle](https://www.kaggle.com/datas
 
 sl.write("I intend to answer the following research question:")
 
-sl.write("Is there a statistically significant correlation between energy and popularity in Spotify tracks, and how does the strength and direction of this correlation across genres?")
+sl.write("Is there a statistically significant correlation between energy and popularity in Spotify tracks, and how does the strength and direction of this correlation vary across genres?")
 
 data = load_data()
 
@@ -90,7 +90,7 @@ sl.write("There are 114,000 rows and 20 columns. This is a huge dataset, which i
 
 sl.write("The mean popularity is 33, median is 36, and the range is 0 to 100. Since the mean and the median are about the same, this means that the distribution of popularity is symmetric. This is good for correlation analysis, and is a good sign for what we are going to do.")
 
-sl.write("The mean length of songs is 3.8 music, but there are some extremely long songs in the dataset, the longest one being 87 minutes. While this is extreme, his is probably not an error, since it must be possible for songs to be this long. There is nothing to do here.")
+sl.write("The mean length of songs is 3.8 minutes, but there are some extremely long songs in the dataset, the longest one being 87 minutes. While this is extreme, this is probably not an error, since it is possible for songs to be this long. There is nothing to do here.")
 
 sl.write("The range of tempo goes from 0 to 243 BPM. A tempo of 0 sounds strange, and probably represents an error.")
 
@@ -114,7 +114,7 @@ with sl.expander("Tracks per Genre Count"):
     else:
         sl.write("All genres have at least 1,000 tracks.")
 
-sl.write("This confirms my suspicion. There are exactly 1,000 tracks per genre. I also suspect that duplicate tracks exist only when duplicates are in different genres. This would make sense, as songs on spotify can exist in different genres. I will test to see if my theory about duplicate tracks being in different genres is true.")
+sl.write("This confirms my suspicion. There are exactly 1,000 tracks per genre. I also suspect that duplicate tracks exist only when duplicates are in different genres. This would make sense, as songs on Spotify can exist in different genres. I will test to see if my theory about duplicate tracks being in different genres is true.")
 
 with sl.expander("AI Advice"):
     ask_ai("Generate me some code so I can test my theory that duplicate tracks exist only when each duplicate is in different genres.")
@@ -194,7 +194,7 @@ sl.write("As a result of my cleaning, I have lost one genre. This is probably be
 
 sl.subheader("Clustering Data")
 
-sl.write("There are a a lot of genres in the datset. Let's look at all of them.")
+sl.write("There are a lot of genres in the dataset. Let's look at all of them.")
 
 genres = sorted(data["track_genre"].unique())
 sl.write(f"The dataset contains {len(genres):,} genres.")
@@ -206,7 +206,7 @@ sl.write("After removing duplicates, it appears that I lost one genre. This mean
 sl.write("It will be difficult to perform our analysis on 113 genres. Instead of performing our analysis per genre, let's do it on groups of genres in clusters based on similarity")
 
 with sl.expander("AI Advice"):
-    ask_ai(f"Here is a list of genres in my dataset: [{", ".join(genres)}]. I want to perform analysis on them, but there are too many. I want to group them into clusters that are similar, so later I can determine if population and energy are correlated. You saw the features earlier. How can I group the genres in clusters best for my later analysis without ruining the usefulness of the analysis?")
+    ask_ai(f"Here is a list of genres in my dataset: [{", ".join(genres)}]. I want to perform analysis on them, but there are too many. I want to group them into clusters that are similar, so later I can determine if popularity and energy are correlated. You saw the features earlier. How can I group the genres into clusters that are best for my later analysis without reducing its usefulness?")
     ask_ai("I will use K-Means. What features should I use?")
     ask_ai("Why use energy if I am measuring the correlation of it later? Isn't that bad?")
     ask_ai("How many clusters should I create?")
@@ -218,7 +218,7 @@ feature_names += f", and {clustering_features[-1]}"
 sl.write(f"Let's create clusters using K-Means. Use Elbow method to determine amount of clusters. We can decide on which genres should be in which cluster by using K-Means. We can optimize the centroids of the K-Means around the features {feature_names}. Energy and popularity are not used in this analysis because they will be compared later.")
 
 with sl.expander("AI Advice"):
-    ask_ai(f"Add \"Cluster\" as a new column to the data dataframe with our result. Now, I want to do K-Means using sci-kit. Generate me code to do this. Use Elbow method to determine cluster count.")
+    ask_ai(f"Add \"Cluster\" as a new column to the data dataframe with our result. Now, I want to do K-Means using scikit-learn. Generate code to do this. Use the elbow method to determine the cluster count.")
 
 # 1. Aggregate mean audio features per genre
 genre_features = data.groupby('track_genre')[clustering_features].mean()
@@ -252,7 +252,7 @@ sl.write("Looking at the chart, the line starts flattening when K=5. This means 
 # For example, let's say you choose k=10
 cluster_count = 5
 
-# 4. Fit KMeans with optimal_k
+# 4. Fit K-Means with the selected k
 kmeans_final = KMeans(n_clusters=cluster_count, random_state=99)
 genre_features['Cluster'] = kmeans_final.fit_predict(genre_features_scaled) + 1
 
@@ -270,7 +270,7 @@ with sl.expander("AI: Name the Clusters"):
         cluster_genres = data.loc[data["Cluster"] == cluster, "track_genre"].drop_duplicates()
         cluster_genre_name_lists.append(f"[{', '.join(cluster_genres)}]")
     cluster_genre_names = f"[{", ".join(cluster_genre_name_lists)}]"
-    clusters = ask_ai(f"I want to name the kmeans cluster result. return in comma seperated list of strings with nothing else, with nothing else in your response. These are the genres per cluster: {cluster_genre_names}. Make sure each cluster has a unique name.")
+    clusters = ask_ai(f"I want to name the K-Means cluster results. Return a comma-separated list of strings with nothing else. These are the genres per cluster: {cluster_genre_names}. Make sure each cluster has a unique name.")
     cluster_names = clusters.split(",")
     for cluster in range(cluster_count):
         cluster_names[cluster] = cluster_names[cluster].strip()
@@ -284,7 +284,7 @@ sl.write("Now, let's view the K-Means result.")
 
 with sl.expander("AI Advice"):
     ask_ai(f"Generate me code to output tables with a list of the genres in each cluster, each in a streamlit expander.")
-    ask_ai(f"Generate me code to output a 3d scatterplot to how clusters are related to features acousticness, danceability, and insturmentalness.")
+    ask_ai(f"Generate code to output a 3D scatterplot showing how clusters are related to the features acousticness, danceability, and instrumentalness.")
     
 with sl.expander("K-Means Result"):
     cluster_summary = genre_features.groupby("Cluster")[clustering_features].mean()
@@ -324,7 +324,7 @@ sl.write("Now, we can analyze attributes of the clusters we created in more deta
 with sl.expander("AI Advice"):
     ask_ai("I want to analyze the popularity and variance in box and whisker plots. How should I determine what are outliers?")
 
-sl.write("I will determine outliers using the IQR method. I will create box and whisker plots for all clusters for both eneregy and popularity. Outliers will be outside the whiskers.")
+sl.write("I will determine outliers using the IQR method. I will create box-and-whisker plots for all clusters for both energy and popularity. Outliers will be outside the whiskers.")
 
 with sl.expander("AI Advice"):
     ask_ai("I want to analyze the clusters with a chart of 5 number summary including standard deviation and variance. I also want box and whisker plots for the features we will analyze. I want one set for popularity across all 5 clusters and another set for energy. I want outliers to be determined with IQR.")
@@ -348,7 +348,7 @@ with sl.expander("AI Advice"):
 sl.write("I see a lot of outliers, but I will not worry about them because they are valid data points. Removing them would make our analysis less accurate.")
 
 with sl.expander("AI Advice"):
-    ask_ai("I want to make scatterplots for each cluster with popularity on y-axis and energy on x-axis. Make me some code that does this. I want each in a seperate streamlit expander per cluster. I want regression lines.")
+    ask_ai("I want to make scatterplots for each cluster with popularity on the y-axis and energy on the x-axis. Generate code for this. I want each plot in a separate Streamlit expander per cluster, with regression lines.")
 
 for cluster in range(1, cluster_count + 1):
     with sl.expander(f"Energy and Popularity for Cluster {cluster}: {cluster_names[cluster - 1]}"):
@@ -370,16 +370,16 @@ for cluster in range(1, cluster_count + 1):
 with sl.expander("AI Advice"):
     ask_ai("The charts appear to be uniformly distributed. What does this mean for correlations between energy and popularity?")
 
-sl.write("The charts appears to be uniformly distributed. This suggests that our analysis will not find a correlation between energy and popularity.")
+sl.write("The charts appear to be uniformly distributed. This suggests that our analysis will not find a correlation between energy and popularity.")
 
 sl.header("Correlation by Genre")
 
 with sl.expander("AI Advice"):
     ask_ai("I have my clusters determined. What else should I do before doing correlation tests on energy and popularity?")
-    ask_ai("If I leave outliers, will this effect normalization? Will this negatively effect a Pearson correlation")
+    ask_ai("If I leave outliers, will this affect normalization? Will this negatively affect a Pearson correlation?")
     ask_ai("Generate me code to do Spearman correlation. cluster_count is amount of clusters, and its 1 indexed. data is a Pandas DataFrame containing all tracks including Cluster id.")
 
-sl.write("Since I am leaving the outliers in my data, I will analyze my data with a Spearman correlation coefficient. A Pearson correlation would be negatively effected by so many outliers.")
+sl.write("Since I am leaving the outliers in my data, I will analyze my data with a Spearman correlation coefficient. A Pearson correlation could be negatively affected by so many outliers.")
 
 sl.write("Time to calculate the Spearman correlation values. Then, I will create some charts so I can analyze the result.")
 
@@ -392,7 +392,7 @@ for cluster_id in range(1, cluster_count + 1):
     cluster_sizes.append(len(cluster_data))
 
 with sl.expander("AI Advice"):
-    ask_ai("I want to make a bar chart showing different between correlation strengths of clusters. Names are stored in cluster_names python list of size cluster_count. cor_pvals is python list of tuples with both Spearman correlation results and pvalues. Generate code for me. It should be in al.expander(\"Cluster Correlations\"). I also want another bar graph showing strengths of the correlations.")
+    ask_ai("I want to make a bar chart showing differences between the correlation strengths of clusters. Names are stored in the Python list cluster_names, which has size cluster_count. corr_pvals is a Python list of tuples containing Spearman correlation results and p-values. Generate code for me. It should be in sl.expander(\"Cluster Correlations\"). I also want another bar graph showing the directions of the correlations.")
     ask_ai("How measure strength of Spearman correlation?")
 
 correlations = [item[0] for item in corr_pvals]
@@ -422,7 +422,7 @@ with sl.expander("Cluster Correlations"):
 
 sl.write("These charts confirm my earlier thinking that were was very little correlation between energy and popularity in my dataset. The strongest correlation is for the Ambient & Classical tracks, which have a negative correlation of -.13.")
 
-sl.write("I should perform some sort of statistical test to determine if the spearman correlations are significantly different from one another.")
+sl.write("I should perform a statistical test to determine whether the Spearman correlations are significantly different from one another.")
 
 with sl.expander("AI Advice"):
     ask_ai("Now, I want to perform a test to see if the correlations are statistically significant between clusters. What test should I do?")
@@ -459,7 +459,7 @@ def compare_correlations(r1, n1, r2, n2):
 
 sl.write("I can perform a Fisher's z-test for comparing independent Spearman correlations. This test evaluates whether the strength of the monotonic association (Spearman correlation) between energy and popularity differs significantly between two independent clusters of songs.")
 sl.write("My Null Hypothesis is the Spearman correlation between energy and popularity is the same in both clusters.")
-sl.write("My Alterntive Hypothesis is the Spearman correlation between energy and popularity is different between the two clusters.")
+sl.write("My Alternative Hypothesis is that the Spearman correlation between energy and popularity is different between the two clusters.")
 
 def show_fisher_z_results(title, correlations, sizes, names):
     results = [[(None, None) for name in names] for name in names]
@@ -500,7 +500,7 @@ z_test_result = show_fisher_z_results(
 )
 
 with sl.expander("AI Advice: Interpreting the Correlations"):
-    prompt = "I measured the Spearman correlation between track energy and popularity within each genre cluster. I then used pairwise z tests to compare the correlations. A track counts once per all clusters. \n\nSpearman results by cluster:\n"
+    prompt = "I measured the Spearman correlation between track energy and popularity within each genre cluster. I then used pairwise z tests to compare the correlations. A track counts once in only one cluster. \n\nSpearman results by cluster:\n"
     for i in range(cluster_count):
         prompt += f"Cluster {cluster} ({cluster_names[cluster_count - 1]}): rho = {corr_pvals[i][0]:.4f}, p = {corr_pvals[i][1]:.4g}\n"
     prompt += "\nPairwise Fisher z test results:\n"
@@ -513,17 +513,17 @@ with sl.expander("AI Advice: Interpreting the Correlations"):
     ask_ai(prompt)
     ask_ai("Is there a statistically significant correlation between energy and popularity in Spotify tracks, and how does the strength and direction of this correlation vary across genres?")
 
-sl.write("The difference in correlations are significant for many of the clusters, but all of the correlations are weak. Practically speaking, I can conclude that energy is not a strong predictor of popularity across genres.")
+sl.write("The differences between correlations are significant for some cluster pairs, but all of the correlations are weak. Practically speaking, I can conclude that energy is not a strong predictor of popularity across genres.")
 
 sl.header("Popularity Predictor Models")
 
 with sl.expander("AI Advice"):
-    ask_ai("I am done with my analysis. Now, I want to shift to a different task. I want to make a machine learning model that can take in features about a track and predict if its popular or not. What should I do?")
+    ask_ai("I am done with my analysis. Now, I want to shift to a different task. I want to make a machine learning model that can take in features about a track and predict whether it is popular. What should I do?")
     ask_ai("I like your example source, but I want the output in streamlit inside an expander with table showing classification report.")
 
 sl.subheader("Random Forest Classifier")
 
-sl.write("Using the Spotify Tracks Dataset, I am going to make a ML Classifier that can determine if a Spotify track is popular or not given its features. I will consider a song to be popular if its popularity percentage is greater than 70. This is a binary classification. I will create a Random Forst model, and I will split it between training and testing sets. I need to remove duplicate tracks before I make this model.")
+sl.write("Using the Spotify Tracks Dataset, I am going to make a machine-learning classifier that can determine whether a Spotify track is popular based on its features. I will consider a song popular if its popularity score is greater than or equal to 70. This is a binary classification. I will create a Random Forest model and split the data into training and testing sets. I need to remove duplicate tracks before I make this model.")
 
 dropped_data = data.drop_duplicates(
     subset=["track_id"]
@@ -573,7 +573,7 @@ with sl.expander("AI Advice"):
     ask_ai("With a linear regression model, do I have to worry about outliers?")
     ask_ai("Generate code to remove outliers for me.")
 
-sl.write("Now, I will make a linear regression model. This should be simpler than the previous random forest model. However, there is a problem I have to deal with first. Previously, when I was performing my data analysis on the correlation between energy and popularity, I left the outliers because they were valid values. I used the Spearman correlation equation so that the outliers did not effect my results. However, now that I am creating a linear regression model, I need to remove the outliers in order to prevent them from ruining my model.")
+sl.write("Now, I will make a linear regression model. This should be simpler than the previous Random Forest model. However, there is a problem I have to deal with first. Previously, when I was performing my data analysis on the correlation between energy and popularity, I left the outliers because they were valid values. I used the Spearman correlation method so that the outliers did not affect my results. However, now that I am creating a linear regression model, I need to remove the outliers to prevent them from distorting my model.")
 
 feature_cols = [
     "energy", "danceability", "acousticness",
@@ -662,4 +662,4 @@ with sl.expander("AI Advice"):
         f"Actual vs. Predicted Popularity:\n{samples}"
     )
 
-sl.write("The linear regression model has poor performance. The model predictions lack variability and do not reflect actual poopularity differences well. It cannot capture the relationship between features and popularity because it is underfitting. This appears to be because the features of this model do not have a strong linear predicitve power.")
+sl.write("The linear regression model has poor performance. The model predictions lack variability and do not reflect actual popularity differences well. It cannot capture the relationship between features and popularity because it is underfitting. This appears to be because the features in this model do not have strong linear predictive power.")
