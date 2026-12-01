@@ -420,7 +420,9 @@ with sl.expander("Cluster Correlations"):
     plt.tight_layout()
     sl.pyplot(fig2)
 
-sl.write("Notice that energy and population have a negative correlation in the clusters \"Dance & Urban\", \"Ambient & Classical\", and \"Rock & Metal\". Meanwhile, notice that that \"Folk & Acoutsic\" has a positive correlation, while \"Electronic & Techno\" has almost no correlation. All of the correlations weak, and the largest is .21 (\"Calm & Classical\").")
+sl.write("These charts confirm my earlier thinking that were was very little correlation between energy and popularity in my dataset. The strongest correlation is for the Ambient & Classical tracks, which have a negative correlation of -.13.")
+
+sl.write("I should perform some sort of statistical test to determine if the spearman correlations are significantly different from one another.")
 
 with sl.expander("AI Advice"):
     ask_ai("Now, I want to perform a test to see if the correlations are statistically significant between clusters. What test should I do?")
